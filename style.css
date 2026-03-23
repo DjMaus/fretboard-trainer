@@ -519,6 +519,57 @@ h1 {
     margin: 0 0.4rem;
 }
 
+/* Identify UI */
+.identify-container {
+    background: var(--surface-glass);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-md);
+    padding: 1rem;
+    margin: 0.5rem 0;
+    text-align: center;
+    backdrop-filter: blur(16px);
+}
+.identify-container.hidden {
+    display: none !important;
+}
+.identify-prompt {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    color: var(--text-primary);
+}
+.identify-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    justify-content: center;
+}
+.identify-btn {
+    background: rgba(0,0,0,0.5);
+    border: 1px solid var(--surface-border);
+    color: var(--text-primary);
+    padding: 0.6rem 1.2rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 1.05rem;
+    font-weight: 600;
+    transition: var(--transition);
+}
+.identify-btn:hover {
+    background: var(--surface-hover);
+}
+.identify-btn.correct-choice {
+    background: var(--accent-correct);
+    color: #000;
+    border-color: var(--accent-correct);
+}
+.identify-btn.wrong-choice {
+    background: var(--accent-wrong);
+    color: #000;
+    border-color: var(--accent-wrong);
+    text-decoration: line-through;
+}
+
 /* Fretboard Graphic */
 .fretboard {
     position: relative;

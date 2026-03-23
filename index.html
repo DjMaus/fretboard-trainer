@@ -24,6 +24,8 @@
                 <button class="mode-btn" data-mode="find">Find Note</button>
                 <button class="mode-btn" data-mode="scale">Scale Practice</button>
                 <button class="mode-btn" data-mode="chord">Chord Mode</button>
+                <button class="mode-btn" data-mode="identify-chord">Identify Chord</button>
+                <button class="mode-btn" data-mode="identify-scale">Identify Scale</button>
             </nav>
         </header>
 
@@ -116,6 +118,13 @@
 
                 <div class="sequence-container hidden" id="sequence-container">
                     <div id="sequence-display" class="sequence-display"></div>
+                </div>
+
+                <div class="identify-container hidden" id="identify-container">
+                    <div class="identify-prompt">What chord or scale is highlighted?</div>
+                    <div class="identify-options" id="identify-options">
+                        <!-- Buttons appended by script.js -->
+                    </div>
                 </div>
 
                 <!-- Feedback Banner -->

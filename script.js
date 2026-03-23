@@ -82,7 +82,8 @@ const state = {
     hintMode: 'none',
     currentTargetObject: null,
     sequenceTarget: [],
-    sequencePlayed: []
+    sequencePlayed: [],
+    identifyTargetName: null
 };
 
 // -- DOM Elements
@@ -98,28 +99,56 @@ const els = {
     targetNote: document.getElementById('target-note'),
     targetHint: document.getElementById('target-hint'),
     playedNoteDisplay: document.getElementById('played-note'),
-    playedNoteDisplay: document.getElementById('played-note'),
     gameStatusText: document.getElementById('game-status-text'),
     toast: document.getElementById('feedback-toast'),
     hintModeSelect: document.getElementById('hint-mode'),
     sequenceContainer: document.getElementById('sequence-container'),
     sequenceDisplay: document.getElementById('sequence-display'),
-    resetGameBtn: document.getElementById('reset-game-btn')
+    resetGameBtn: document.getElementById('reset-game-btn'),
+    identifyContainer: document.getElementById('identify-container'),
+    identifyOptions: document.getElementById('identify-options')
 };
 
 const SCALES = {
+    // Major & Minor
     'C Major': { notes: ['C', 'D', 'E', 'F', 'G', 'A', 'B'], degrees: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'] },
+    'C Minor': { notes: ['C', 'D', 'D#', 'F', 'G', 'G#', 'A#'], degrees: ['I', 'II', 'bIII', 'IV', 'V', 'bVI', 'bVII'] },
     'G Major': { notes: ['G', 'A', 'B', 'C', 'D', 'E', 'F#'], degrees: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'] },
+    'D Major': { notes: ['D', 'E', 'F#', 'G', 'A', 'B', 'C#'], degrees: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'] },
+    'A Minor': { notes: ['A', 'B', 'C', 'D', 'E', 'F', 'G'], degrees: ['I', 'II', 'bIII', 'IV', 'V', 'bVI', 'bVII'] },
+    'E Minor': { notes: ['E', 'F#', 'G', 'A', 'B', 'C', 'D'], degrees: ['I', 'II', 'bIII', 'IV', 'V', 'bVI', 'bVII'] },
+
+    // Pentatonics
+    'C Major Pentatonic': { notes: ['C', 'D', 'E', 'G', 'A'], degrees: ['I', 'II', 'III', 'V', 'VI'] },
     'A Minor Pentatonic': { notes: ['A', 'C', 'D', 'E', 'G'], degrees: ['I', 'bIII', 'IV', 'V', 'bVII'] },
-    'E Minor Pentatonic': { notes: ['E', 'G', 'A', 'B', 'D'], degrees: ['I', 'bIII', 'IV', 'V', 'bVII'] }
+    'E Minor Pentatonic': { notes: ['E', 'G', 'A', 'B', 'D'], degrees: ['I', 'bIII', 'IV', 'V', 'bVII'] },
+    
+    // Modes & Exotic
+    'C Lydian': { notes: ['C', 'D', 'E', 'F#', 'G', 'A', 'B'], degrees: ['I', 'II', 'III', '#IV', 'V', 'VI', 'VII'] },
+    'C Mixolydian': { notes: ['C', 'D', 'E', 'F', 'G', 'A', 'A#'], degrees: ['I', 'II', 'III', 'IV', 'V', 'VI', 'bVII'] },
+    'A Dorian': { notes: ['A', 'B', 'C', 'D', 'E', 'F#', 'G'], degrees: ['I', 'II', 'bIII', 'IV', 'V', 'VI', 'bVII'] },
+    'A Harmonic Minor': { notes: ['A', 'B', 'C', 'D', 'E', 'F', 'G#'], degrees: ['I', 'II', 'bIII', 'IV', 'V', 'bVI', 'VII'] }
 };
 
 const CHORDS = {
+    // Major & Minor
     'C Major': { notes: ['C', 'E', 'G'], degrees: ['I', 'III', 'V'] },
     'G Major': { notes: ['G', 'B', 'D'], degrees: ['I', 'III', 'V'] },
-    'D Minor': { notes: ['D', 'F', 'A'], degrees: ['I', 'bIII', 'V'] },
+    'D Major': { notes: ['D', 'F#', 'A'], degrees: ['I', 'III', 'V'] },
     'F Major': { notes: ['F', 'A', 'C'], degrees: ['I', 'III', 'V'] },
-    'E Minor': { notes: ['E', 'G', 'B'], degrees: ['I', 'bIII', 'V'] }
+    'A Minor': { notes: ['A', 'C', 'E'], degrees: ['I', 'bIII', 'V'] },
+    'E Minor': { notes: ['E', 'G', 'B'], degrees: ['I', 'bIII', 'V'] },
+    'D Minor': { notes: ['D', 'F', 'A'], degrees: ['I', 'bIII', 'V'] },
+    
+    // 7ths & Extensions
+    'C Maj7': { notes: ['C', 'E', 'G', 'B'], degrees: ['I', 'III', 'V', 'VII'] },
+    'G Dom7': { notes: ['G', 'B', 'D', 'F'], degrees: ['I', 'III', 'V', 'bVII'] },
+    'A Min7': { notes: ['A', 'C', 'E', 'G'], degrees: ['I', 'bIII', 'V', 'bVII'] },
+    'E Min7': { notes: ['E', 'G', 'B', 'D'], degrees: ['I', 'bIII', 'V', 'bVII'] },
+    
+    // Altered
+    'B Diminished': { notes: ['B', 'D', 'F'], degrees: ['I', 'bIII', 'bV'] },
+    'C Augmented': { notes: ['C', 'E', 'G#'], degrees: ['I', 'III', '#V'] }
 };
 
 // -- Initialize Application
@@ -174,6 +203,8 @@ function setGameMode(mode) {
     els.toast.className = 'feedback-banner';
     document.querySelectorAll('.note-hit-area').forEach(n => n.classList.remove('found-note'));
 
+    if (els.identifyContainer) els.identifyContainer.classList.add('hidden');
+
     if (mode === 'free') {
         els.gameStatusText.textContent = "Free Play";
         els.targetNote.textContent = "--";
@@ -193,6 +224,16 @@ function setGameMode(mode) {
     } else if (mode === 'chord') {
         els.gameStatusText.textContent = "Find Chord Tones";
         pickRandomChord();
+    } else if (mode === 'identify-chord') {
+        els.gameStatusText.textContent = "Identify Chord";
+        if (els.sequenceContainer) els.sequenceContainer.classList.add('hidden');
+        if (els.identifyContainer) els.identifyContainer.classList.remove('hidden');
+        pickRandomIdentifyTarget(true);
+    } else if (mode === 'identify-scale') {
+        els.gameStatusText.textContent = "Identify Scale";
+        if (els.sequenceContainer) els.sequenceContainer.classList.add('hidden');
+        if (els.identifyContainer) els.identifyContainer.classList.remove('hidden');
+        pickRandomIdentifyTarget(false);
     }
 }
 
@@ -235,6 +276,153 @@ function pickRandomChord() {
     updateTargetHintDisplay();
     renderSequenceDisplay();
     document.querySelectorAll('.note-hit-area').forEach(n => n.classList.remove('found-note'));
+}
+
+function generateIdentifyPath(targetSequence) {
+    for (let boxSize = 4; boxSize <= 12; boxSize += 2) {
+        for(let attempts = 0; attempts < 50; attempts++) {
+            const rootName = targetSequence[0];
+            const minF = Math.floor(Math.random() * (state.fretCount - boxSize + 1));
+            const maxF = minF + boxSize;
+            
+            const rootsInBox = [];
+            for (let s = 0; s < state.stringCount; s++) {
+                for (let f = minF; f <= maxF; f++) {
+                    if (getNoteAtFret(state.tuningNotes[s], f).replace(/\d+$/, '') === rootName) {
+                         rootsInBox.push({s, f});
+                    }
+                }
+            }
+            
+            if (rootsInBox.length === 0) continue;
+            
+            for (const root of rootsInBox) {
+                let path = [root];
+                let currentS = root.s;
+                let currentF = root.f;
+                let valid = true;
+                
+                for (let i = 1; i < targetSequence.length; i++) {
+                    const nextNoteClass = targetSequence[i];
+                    let candidates = [];
+                    
+                    for (let ds = 1; ds >= -3; ds--) { 
+                        const sCheck = currentS + ds;
+                        if (sCheck < 0 || sCheck >= state.stringCount) continue;
+                        
+                        for (let fCheck = minF; fCheck <= maxF; fCheck++) {
+                            if (getNoteAtFret(state.tuningNotes[sCheck], fCheck).replace(/\d+$/, '') === nextNoteClass) {
+                                candidates.push({s: sCheck, f: fCheck, dist: Math.abs(ds)*2 + Math.abs(fCheck - currentF)});
+                            }
+                        }
+                    }
+                    
+                    if (candidates.length > 0) {
+                        candidates.sort((a,b) => a.dist - b.dist);
+                        path.push({ s: candidates[0].s, f: candidates[0].f });
+                        currentS = candidates[0].s;
+                        currentF = candidates[0].f;
+                    } else {
+                        valid = false;
+                        break;
+                    }
+                }
+                
+                if (valid) return path;
+            }
+        }
+    }
+    return [];
+}
+
+function pickRandomIdentifyTarget(isChord) {
+    const dictionary = isChord ? CHORDS : SCALES;
+    const keys = Object.keys(dictionary);
+    const targetName = keys[Math.floor(Math.random() * keys.length)];
+    const targetNotes = dictionary[targetName].notes;
+
+    els.targetNote.textContent = '???';
+    els.playedNoteDisplay.textContent = '--';
+    state.currentTargetObject = { name: targetName, data: dictionary[targetName] };
+    state.identifyTargetName = targetName;
+    state.identifyPath = [];
+    updateTargetHintDisplay();
+
+    document.querySelectorAll('.note-hit-area').forEach(n => n.classList.remove('found-note'));
+
+    const sequence = isChord ? [...targetNotes] : [...targetNotes, targetNotes[0]];
+    const path = generateIdentifyPath(sequence);
+
+    if (path.length > 0) {
+        state.identifyPath = path;
+        path.forEach(pos => {
+            const hit = document.getElementById(`note-s${pos.s}-f${pos.f}`);
+            if (hit) hit.classList.add('found-note');
+        });
+    } else {
+        // Fallback highlighting if path computation completely breaks
+        for (let s = 0; s < state.stringCount; s++) {
+            const openNote = state.tuningNotes[s];
+            for (let f = 0; f <= state.fretCount; f++) {
+                const playedNote = getNoteAtFret(openNote, f);
+                const noteClass = playedNote.replace(/\d+$/, '');
+                if (targetNotes.includes(noteClass)) {
+                    const hit = document.getElementById(`note-s${s}-f${f}`);
+                    if (hit) hit.classList.add('found-note');
+                }
+            }
+        }
+    }
+
+    generateIdentifyOptions(targetName, isChord);
+}
+
+function generateIdentifyOptions(correctName, isChord) {
+    if (!els.identifyOptions) return;
+    els.identifyOptions.innerHTML = '';
+    const options = [correctName];
+    const dictionary = isChord ? CHORDS : SCALES;
+    const allDictKeys = Object.keys(dictionary);
+    
+    while(options.length < 4) {
+        const rand = allDictKeys[Math.floor(Math.random() * allDictKeys.length)];
+        if (!options.includes(rand)) {
+            options.push(rand);
+        }
+    }
+
+    options.sort(() => Math.random() - 0.5);
+
+    options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'identify-btn';
+        btn.textContent = opt;
+        btn.onclick = () => handleIdentifyGuess(opt, correctName, btn);
+        els.identifyOptions.appendChild(btn);
+    });
+}
+
+function handleIdentifyGuess(guessed, correct, btn) {
+    if (btn.classList.contains('wrong-choice') || btn.classList.contains('correct-choice')) return;
+
+    if (guessed === correct) {
+        btn.classList.add('correct-choice');
+        state.correctGuesses++;
+        updateScoreHUD();
+        showToast("Correct!", true);
+        els.targetNote.textContent = correct;
+        
+        // Lock other buttons
+        const allBtns = els.identifyOptions.querySelectorAll('.identify-btn');
+        allBtns.forEach(b => { if(b !== btn) b.style.opacity = '0.5'; });
+
+        setTimeout(() => pickRandomIdentifyTarget(state.mode === 'identify-chord'), 1500);
+    } else {
+        btn.classList.add('wrong-choice');
+        state.wrongGuesses++;
+        updateScoreHUD();
+        showToast("Incorrect, try again.", false);
+    }
 }
 
 function updateTargetHintDisplay() {
@@ -481,7 +669,13 @@ function handleFretClick(stringIndex, fretIndex) {
     const noteClass = playedNote.replace(/\d+$/, ''); // Strip octave
 
     playNoteAudio(playedNote);
-    els.playedNoteDisplay.textContent = playedNote;
+    
+    // Obscure played note name in identify modes to prevent cheap cheating
+    if (state.mode === 'identify-chord' || state.mode === 'identify-scale') {
+        els.playedNoteDisplay.textContent = '???';
+    } else {
+        els.playedNoteDisplay.textContent = playedNote;
+    }
 
     // Highlight the fret visually temporarily
     const targetId = `note-s${stringIndex}-f${fretIndex}`;
@@ -637,6 +831,16 @@ function renderFretboard() {
         stringsContainer.appendChild(strLine);
     }
     els.fretboard.appendChild(stringsContainer);
+    
+    // Reapply passive highlights if in identify mode
+    if (state.mode === 'identify-chord' || state.mode === 'identify-scale') {
+        if (state.identifyPath && state.identifyPath.length > 0) {
+            state.identifyPath.forEach(pos => {
+                const hit = document.getElementById(`note-s${pos.s}-f${pos.f}`);
+                if (hit) hit.classList.add('found-note');
+            });
+        }
+    }
 }
 
 // Start app
