@@ -1,0 +1,643 @@
+// -- FRETBOARD MASTER: FOUNDATION LOGIC --
+
+const ALL_NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+function getNoteAtFret(openNote, fretIndex) {
+    const match = openNote.match(/^([A-G]#?)(\d)$/);
+    if (!match) return openNote;
+    let noteIndex = ALL_NOTES.indexOf(match[1]);
+    let octave = parseInt(match[2], 10);
+
+    noteIndex += fretIndex;
+    while (noteIndex >= 12) {
+        noteIndex -= 12;
+        octave++;
+    }
+    while (noteIndex < 0) {
+        noteIndex += 12;
+        octave--;
+    }
+    return ALL_NOTES[noteIndex] + octave;
+}
+
+function buildTunings(baseNotes) {
+    let tunings = {};
+    const halfStepsDown = [0, 1, 2, 3, 4];
+    
+    halfStepsDown.forEach(steps => {
+        const shifted = baseNotes.map(n => getNoteAtFret(n, -steps));
+        let rootNote = shifted[shifted.length - 1].replace(/\d$/, '');
+        let stdName = steps === 0 ? `Standard (${rootNote})` : `${rootNote} Standard`;
+        
+        tunings[`std_${steps}`] = { name: stdName, notes: shifted };
+        
+        // Add Drop tuning
+        const dropShifted = [...shifted];
+        dropShifted[dropShifted.length - 1] = getNoteAtFret(dropShifted[dropShifted.length - 1], -2);
+        let dropRootNote = dropShifted[dropShifted.length - 1].replace(/\d$/, '');
+        let dropName = `Drop ${dropRootNote}`;
+        
+        tunings[`drop_${steps}`] = { name: dropName, notes: dropShifted };
+    });
+    return tunings;
+}
+
+const INSTRUMENT_PRESETS = {
+    guitar: {
+        minStrings: 6,
+        maxStrings: 9,
+        tunings: {
+            6: buildTunings(["E4", "B3", "G3", "D3", "A2", "E2"]),
+            7: buildTunings(["E4", "B3", "G3", "D3", "A2", "E2", "B1"]),
+            8: buildTunings(["E4", "B3", "G3", "D3", "A2", "E2", "B1", "F#1"]),
+            9: buildTunings(["E4", "B3", "G3", "D3", "A2", "E2", "B1", "F#1", "C#1"])
+        }
+    },
+    bass: {
+        minStrings: 4,
+        maxStrings: 7,
+        tunings: {
+            4: buildTunings(["G2", "D2", "A1", "E1"]),
+            5: buildTunings(["G2", "D2", "A1", "E1", "B0"]),
+            6: buildTunings(["C3", "G2", "D2", "A1", "E1", "B0"]),
+            7: buildTunings(["F3", "C3", "G2", "D2", "A1", "E1", "B0"])
+        }
+    }
+};
+
+// State handling
+const state = {
+    instrument: 'guitar', // guitar | bass
+    stringCount: 6,
+    activeTuningPreset: 'standard',
+    tuningNotes: [], // Current strings ordered highest pitch to lowest (Index 0 is top string visually)
+    fretCount: 24,
+    mode: 'free',
+    audioEnabled: true,
+    audioCtx: null,
+    correctGuesses: 0,
+    wrongGuesses: 0,
+    targetNoteSet: null,
+    targetNoteSet: null,
+    hintMode: 'none',
+    currentTargetObject: null,
+    sequenceTarget: [],
+    sequencePlayed: []
+};
+
+// -- DOM Elements
+const els = {
+    instrumentSelect: document.getElementById('instrument-select'),
+    stringCountRange: document.getElementById('string-count'),
+    tuningPresetSelect: document.getElementById('tuning-preset'),
+    stringTuningsList: document.getElementById('string-tunings'),
+    fretboard: document.getElementById('fretboard'),
+    scoreRight: document.getElementById('score-right'),
+    scoreWrong: document.getElementById('score-wrong'),
+    scorePercent: document.getElementById('score-percent'),
+    targetNote: document.getElementById('target-note'),
+    targetHint: document.getElementById('target-hint'),
+    playedNoteDisplay: document.getElementById('played-note'),
+    playedNoteDisplay: document.getElementById('played-note'),
+    gameStatusText: document.getElementById('game-status-text'),
+    toast: document.getElementById('feedback-toast'),
+    hintModeSelect: document.getElementById('hint-mode'),
+    sequenceContainer: document.getElementById('sequence-container'),
+    sequenceDisplay: document.getElementById('sequence-display'),
+    resetGameBtn: document.getElementById('reset-game-btn')
+};
+
+const SCALES = {
+    'C Major': { notes: ['C', 'D', 'E', 'F', 'G', 'A', 'B'], degrees: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'] },
+    'G Major': { notes: ['G', 'A', 'B', 'C', 'D', 'E', 'F#'], degrees: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'] },
+    'A Minor Pentatonic': { notes: ['A', 'C', 'D', 'E', 'G'], degrees: ['I', 'bIII', 'IV', 'V', 'bVII'] },
+    'E Minor Pentatonic': { notes: ['E', 'G', 'A', 'B', 'D'], degrees: ['I', 'bIII', 'IV', 'V', 'bVII'] }
+};
+
+const CHORDS = {
+    'C Major': { notes: ['C', 'E', 'G'], degrees: ['I', 'III', 'V'] },
+    'G Major': { notes: ['G', 'B', 'D'], degrees: ['I', 'III', 'V'] },
+    'D Minor': { notes: ['D', 'F', 'A'], degrees: ['I', 'bIII', 'V'] },
+    'F Major': { notes: ['F', 'A', 'C'], degrees: ['I', 'III', 'V'] },
+    'E Minor': { notes: ['E', 'G', 'B'], degrees: ['I', 'bIII', 'V'] }
+};
+
+// -- Initialize Application
+function init() {
+    setupEventListeners();
+    updateInstrumentConstraints();
+    setGameMode('free'); // Initialize game mode
+}
+
+function setupEventListeners() {
+    els.instrumentSelect.addEventListener('change', (e) => {
+        state.instrument = e.target.value;
+        updateInstrumentConstraints();
+    });
+
+    els.stringCountRange.addEventListener('change', (e) => {
+        state.stringCount = parseInt(e.target.value, 10);
+        updateTuningPresets();
+    });
+
+    els.hintModeSelect.addEventListener('change', (e) => {
+        state.hintMode = e.target.value;
+        updateTargetHintDisplay();
+    });
+
+    els.tuningPresetSelect.addEventListener('change', (e) => {
+        state.activeTuningPreset = e.target.value;
+        applyTuningPreset();
+    });
+
+    els.resetGameBtn.addEventListener('click', () => {
+        setGameMode(state.mode);
+        showToast("Game Reset", true);
+    });
+
+    const modeBtns = document.querySelectorAll('.mode-btn');
+    modeBtns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            modeBtns.forEach(b => b.classList.remove('active'));
+            e.target.classList.add('active');
+            setGameMode(e.target.dataset.mode);
+        });
+    });
+}
+
+function setGameMode(mode) {
+    state.mode = mode;
+    state.correctGuesses = 0;
+    state.wrongGuesses = 0;
+    updateScoreHUD();
+
+    els.toast.className = 'feedback-banner';
+    document.querySelectorAll('.note-hit-area').forEach(n => n.classList.remove('found-note'));
+
+    if (mode === 'free') {
+        els.gameStatusText.textContent = "Free Play";
+        els.targetNote.textContent = "--";
+        state.targetNoteSet = null;
+        state.currentTargetObject = null;
+        updateTargetHintDisplay();
+        els.playedNoteDisplay.textContent = '--';
+        state.sequenceTarget = [];
+        state.sequencePlayed = [];
+        renderSequenceDisplay();
+    } else if (mode === 'find') {
+        els.gameStatusText.textContent = "Find the Note";
+        pickRandomTargetNote();
+    } else if (mode === 'scale') {
+        els.gameStatusText.textContent = "Find Scale Notes";
+        pickRandomScale();
+    } else if (mode === 'chord') {
+        els.gameStatusText.textContent = "Find Chord Tones";
+        pickRandomChord();
+    }
+}
+
+function pickRandomTargetNote() {
+    const note = ALL_NOTES[Math.floor(Math.random() * ALL_NOTES.length)];
+    state.targetNoteSet = [note];
+    state.currentTargetObject = null;
+    els.targetNote.textContent = note;
+    els.playedNoteDisplay.textContent = '--';
+    state.sequenceTarget = [];
+    state.sequencePlayed = [];
+    updateTargetHintDisplay();
+    renderSequenceDisplay();
+    document.querySelectorAll('.note-hit-area').forEach(n => n.classList.remove('found-note'));
+}
+
+function pickRandomScale() {
+    const keys = Object.keys(SCALES);
+    const scale = keys[Math.floor(Math.random() * keys.length)];
+    state.targetNoteSet = SCALES[scale].notes;
+    state.currentTargetObject = { name: scale, data: SCALES[scale] };
+    els.targetNote.textContent = scale;
+    els.playedNoteDisplay.textContent = '--';
+    state.sequenceTarget = [...SCALES[scale].notes, SCALES[scale].notes[0]];
+    state.sequencePlayed = [];
+    updateTargetHintDisplay();
+    renderSequenceDisplay();
+    document.querySelectorAll('.note-hit-area').forEach(n => n.classList.remove('found-note'));
+}
+
+function pickRandomChord() {
+    const keys = Object.keys(CHORDS);
+    const chord = keys[Math.floor(Math.random() * keys.length)];
+    state.targetNoteSet = CHORDS[chord].notes;
+    state.currentTargetObject = { name: chord, data: CHORDS[chord] };
+    els.targetNote.textContent = chord;
+    els.playedNoteDisplay.textContent = '--';
+    state.sequenceTarget = [...CHORDS[chord].notes, CHORDS[chord].notes[0]];
+    state.sequencePlayed = [];
+    updateTargetHintDisplay();
+    renderSequenceDisplay();
+    document.querySelectorAll('.note-hit-area').forEach(n => n.classList.remove('found-note'));
+}
+
+function updateTargetHintDisplay() {
+    if (!state.currentTargetObject) {
+        els.targetHint.textContent = '';
+        return;
+    }
+    const data = state.currentTargetObject.data;
+    if (state.hintMode === 'none') {
+        els.targetHint.textContent = '';
+    } else if (state.hintMode === 'notes') {
+        els.targetHint.textContent = data.notes.join(' - ');
+    } else if (state.hintMode === 'degrees') {
+        els.targetHint.textContent = data.degrees.join(' - ');
+    } else if (state.hintMode === 'both') {
+        const both = data.notes.map((n, i) => `${n} [${data.degrees[i]}]`);
+        els.targetHint.textContent = both.join(' - ');
+    }
+}
+
+function showToast(msg, isSuccess) {
+    els.toast.className = `feedback-banner show ${isSuccess ? 'success' : 'error'}`;
+    els.toast.querySelector('.toast-message').textContent = msg;
+    els.toast.querySelector('.toast-icon').textContent = isSuccess ? '✨' : '❌';
+}
+
+function updateScoreHUD() {
+    const total = state.correctGuesses + state.wrongGuesses;
+    const percent = total === 0 ? '--' : Math.round((state.correctGuesses / total) * 100);
+    els.scoreRight.textContent = state.correctGuesses;
+    els.scoreWrong.textContent = state.wrongGuesses;
+    els.scorePercent.textContent = percent;
+}
+
+function renderSequenceDisplay() {
+    if (!els.sequenceContainer) return;
+
+    if (state.mode === 'free' || state.mode === 'find') {
+        els.sequenceContainer.classList.add('hidden');
+        return;
+    }
+    
+    els.sequenceContainer.classList.remove('hidden');
+    els.sequenceDisplay.innerHTML = '';
+
+    state.sequencePlayed.forEach((guess, idx) => {
+        const span = document.createElement('span');
+        span.className = `seq-note ${guess.correct ? 'seq-correct' : 'seq-wrong'}`;
+        span.textContent = guess.note;
+        els.sequenceDisplay.appendChild(span);
+        
+        // Add dash between
+        if (idx < state.sequencePlayed.length - 1) {
+            const dash = document.createElement('span');
+            dash.className = 'seq-dash';
+            dash.textContent = ' - ';
+            els.sequenceDisplay.appendChild(dash);
+        }
+    });
+}
+
+function updateInstrumentConstraints() {
+    const inst = INSTRUMENT_PRESETS[state.instrument];
+    
+    // Update string select options
+    els.stringCountRange.innerHTML = '';
+    for (let i = inst.minStrings; i <= inst.maxStrings; i++) {
+        const option = document.createElement('option');
+        option.value = i;
+        option.textContent = i;
+        els.stringCountRange.appendChild(option);
+    }
+    
+    // Attempt to keep same string count or clamp
+    let currentStrings = state.stringCount;
+    if (currentStrings < inst.minStrings) currentStrings = inst.minStrings;
+    if (currentStrings > inst.maxStrings) currentStrings = inst.maxStrings;
+
+    state.stringCount = currentStrings;
+    els.stringCountRange.value = state.stringCount;
+    
+    updateTuningPresets();
+}
+
+function updateTuningPresets() {
+    const presets = INSTRUMENT_PRESETS[state.instrument].tunings[state.stringCount];
+    els.tuningPresetSelect.innerHTML = '';
+
+    if (!presets) {
+        // Fallback or custom only
+        const opt = document.createElement('option');
+        opt.value = 'custom';
+        opt.textContent = 'Custom';
+        els.tuningPresetSelect.appendChild(opt);
+        // Default to a basic standard approximation
+        state.activeTuningPreset = 'custom';
+        generateFallbackTuning();
+    } else {
+        const presetKeys = Object.keys(presets);
+        presetKeys.forEach(key => {
+            const opt = document.createElement('option');
+            opt.value = key;
+            opt.textContent = presets[key].name;
+            els.tuningPresetSelect.appendChild(opt);
+        });
+
+        // Select 'std_0' if available, else first
+        state.activeTuningPreset = presets['std_0'] ? 'std_0' : presetKeys[0];
+        els.tuningPresetSelect.value = state.activeTuningPreset;
+        applyTuningPreset();
+    }
+}
+
+function applyTuningPreset() {
+    if (state.activeTuningPreset === 'custom') return;
+    const presetData = INSTRUMENT_PRESETS[state.instrument].tunings[state.stringCount][state.activeTuningPreset];
+    // Copy the notes
+    state.tuningNotes = [...presetData.notes];
+    renderStringEditor();
+    renderFretboard();
+}
+
+function generateFallbackTuning() {
+    // Basic fallback if preset doesn't exist for chosen string config
+    // We can expand this later
+    state.tuningNotes = [];
+    for (let i = 0; i < state.stringCount; i++) {
+        state.tuningNotes.push("E2"); // Dummy notes
+    }
+    renderStringEditor();
+    renderFretboard();
+}
+
+function renderStringEditor() {
+    els.stringTuningsList.innerHTML = '';
+    state.tuningNotes.forEach((note, index) => {
+        const row = document.createElement('div');
+        row.className = 'string-tune-row';
+
+        const label = document.createElement('span');
+        label.className = 'string-idx';
+        label.textContent = index + 1;
+
+        const controls = document.createElement('div');
+        controls.className = 'tune-controls';
+
+        const downBtn = document.createElement('button');
+        downBtn.className = 'tune-btn seq-wrong'; // Quick reuse for red
+        downBtn.textContent = '-';
+        downBtn.onclick = () => tuneString(index, -1);
+
+        const currentNote = document.createElement('span');
+        currentNote.className = 'string-note-display';
+        currentNote.textContent = note;
+
+        const upBtn = document.createElement('button');
+        upBtn.className = 'tune-btn seq-correct'; // Quick reuse for green
+        upBtn.textContent = '+';
+        upBtn.onclick = () => tuneString(index, 1);
+
+        controls.appendChild(downBtn);
+        controls.appendChild(currentNote);
+        controls.appendChild(upBtn);
+
+        row.appendChild(label);
+        row.appendChild(controls);
+
+        els.stringTuningsList.appendChild(row);
+    });
+}
+
+function tuneString(stringIndex, delta) {
+    const current = state.tuningNotes[stringIndex];
+    state.tuningNotes[stringIndex] = getNoteAtFret(current, delta);
+    
+    if (![...els.tuningPresetSelect.options].some(o => o.value === 'custom')) {
+        const opt = document.createElement('option');
+        opt.value = 'custom';
+        opt.textContent = 'Custom';
+        els.tuningPresetSelect.appendChild(opt);
+    }
+    
+    els.tuningPresetSelect.value = 'custom';
+    state.activeTuningPreset = 'custom';
+
+    renderStringEditor();
+    renderFretboard();
+}
+
+// ALL_NOTES and getNoteAtFret moved to top
+
+function noteToFrequency(noteStr) {
+    const match = noteStr.match(/^([A-G]#?)(\d)$/);
+    if (!match) return 0;
+    const noteIndex = ALL_NOTES.indexOf(match[1]);
+    const octave = parseInt(match[2], 10);
+    const absoluteIndex = octave * 12 + noteIndex;
+    const a4Absolute = 4 * 12 + ALL_NOTES.indexOf("A");
+    const halfStepsFromA4 = absoluteIndex - a4Absolute;
+    return 440 * Math.pow(2, halfStepsFromA4 / 12);
+}
+
+function playNoteAudio(noteStr) {
+    if (!state.audioEnabled) return;
+
+    if (!state.audioCtx) {
+        state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (state.audioCtx.state === 'suspended') {
+        state.audioCtx.resume();
+    }
+
+    const freq = noteToFrequency(noteStr);
+    const actx = state.audioCtx;
+
+    const osc = actx.createOscillator();
+    const gainNode = actx.createGain();
+    const filter = actx.createBiquadFilter();
+
+    // Plucked string approximation
+    osc.type = 'triangle'; // triangle has some rich harmonics but softer than sawtooth
+    osc.frequency.setValueAtTime(freq, actx.currentTime);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(3000, actx.currentTime); // dull the initial pluck slightly
+    filter.frequency.exponentialRampToValueAtTime(800, actx.currentTime + 1.5);
+
+    // Envelope
+    gainNode.gain.setValueAtTime(0, actx.currentTime);
+    gainNode.gain.linearRampToValueAtTime(0.8, actx.currentTime + 0.05); // sharp attack
+    gainNode.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 2.5); // long decay
+
+    osc.connect(filter);
+    filter.connect(gainNode);
+    gainNode.connect(actx.destination);
+
+    osc.start();
+    osc.stop(actx.currentTime + 2.6);
+}
+
+function handleFretClick(stringIndex, fretIndex) {
+    const openNote = state.tuningNotes[stringIndex];
+    const playedNote = getNoteAtFret(openNote, fretIndex);
+    const noteClass = playedNote.replace(/\d+$/, ''); // Strip octave
+
+    playNoteAudio(playedNote);
+    els.playedNoteDisplay.textContent = playedNote;
+
+    // Highlight the fret visually temporarily
+    const targetId = `note-s${stringIndex}-f${fretIndex}`;
+    const hitElement = document.getElementById(targetId);
+    if (hitElement) {
+        hitElement.classList.add('playing');
+
+        setTimeout(() => {
+            hitElement.classList.remove('playing');
+        }, 800);
+
+        // Game Evaluation
+        if (state.mode === 'find' && state.targetNoteSet) {
+            if (state.targetNoteSet.includes(noteClass)) {
+                // Correct match!
+                if (!hitElement.classList.contains('found-note')) {
+                    hitElement.classList.add('found-note');
+                    state.correctGuesses++;
+                    updateScoreHUD();
+
+                    showToast("Great!", true);
+                    setTimeout(() => pickRandomTargetNote(), 600);
+                }
+            } else {
+                // Missed!
+                showToast("Try again!", false);
+                state.wrongGuesses++;
+                updateScoreHUD();
+            }
+        } 
+        else if ((state.mode === 'scale' || state.mode === 'chord') && state.sequenceTarget.length > 0) {
+            const correctNotesSoFar = state.sequencePlayed.filter(g => g.correct).length;
+            if (correctNotesSoFar >= state.sequenceTarget.length) return; // Sequence done, waiting async
+            
+            const expectedNote = state.sequenceTarget[correctNotesSoFar];
+
+            if (noteClass === expectedNote) {
+                // Remove lingering wrong note if it exists
+                if (state.sequencePlayed.length > 0 && !state.sequencePlayed[state.sequencePlayed.length - 1].correct) {
+                    state.sequencePlayed.pop();
+                }
+                
+                state.sequencePlayed.push({ note: noteClass, correct: true });
+                state.correctGuesses++;
+                updateScoreHUD();
+                
+                if (!hitElement.classList.contains('found-note')) {
+                    hitElement.classList.add('found-note');
+                }
+
+                if (correctNotesSoFar + 1 >= state.sequenceTarget.length) {
+                    showToast("Sequence Complete!", true);
+                    renderSequenceDisplay();
+                    setTimeout(() => {
+                        if (state.mode === 'scale') pickRandomScale();
+                        else pickRandomChord();
+                    }, 2000); // Linger final state
+                } else {
+                    showToast("Correct Note!", true);
+                    renderSequenceDisplay();
+                }
+            } else {
+                // Replace lingering wrong note instead of racking up
+                if (state.sequencePlayed.length > 0 && !state.sequencePlayed[state.sequencePlayed.length - 1].correct) {
+                    state.sequencePlayed[state.sequencePlayed.length - 1].note = noteClass;
+                } else {
+                    state.sequencePlayed.push({ note: noteClass, correct: false });
+                }
+                
+                state.wrongGuesses++;
+                updateScoreHUD();
+                showToast("Try again!", false);
+                renderSequenceDisplay();
+            }
+        }
+    }
+}
+
+function renderFretboard() {
+    const stringSpacing = 35;
+    const height = (state.stringCount * stringSpacing) + 20;
+    els.fretboard.style.height = `${height}px`;
+    els.fretboard.innerHTML = '';
+
+    const totalFrets = state.fretCount;
+
+    // 1. Render Frets (Background vertical lines)
+    for (let f = 0; f <= totalFrets; f++) {
+        const fretLine = document.createElement('div');
+        fretLine.className = f === 0 ? 'nut-line' : 'fret-line';
+        // Non-linear fret spacing approximation (closer at higher frets)
+        const positionPerc = f === 0 ? 0 : 100 - (100 / Math.pow(2, f / 12));
+        // We stretch this percentage to fill the container nicely. 
+        // For visual clarity, we'll use a modified formula so fret 24 isn't microscopically thin.
+        const widthModifier = 1200; // minimum width
+        // simpler for DOM: just equal width or CSS grid, let's use flexbox with decreasing flex basis
+        els.fretboard.appendChild(fretLine);
+
+        // Fret width calculation
+        const baseWidth = 80;
+        const actualWidth = f === 0 ? 40 : baseWidth * Math.pow(0.94, f);
+        fretLine.style.width = `${actualWidth}px`;
+        fretLine.style.flexShrink = "0";
+
+        // Add fret markers (dots)
+        if ([3, 5, 7, 9, 15, 17, 19, 21].includes(f)) {
+            const dot = document.createElement('div');
+            dot.className = 'fret-dot single-dot';
+            fretLine.appendChild(dot);
+        } else if ([12, 24].includes(f)) {
+            const dotContainer = document.createElement('div');
+            dotContainer.className = 'fret-dot double-dot';
+            dotContainer.innerHTML = '<div class="dot"></div><div class="dot"></div>';
+            fretLine.appendChild(dotContainer);
+        }
+
+        // Create interactive string intersections within this fret col
+        const intersections = document.createElement('div');
+        intersections.className = 'fret-intersections';
+
+        for (let s = 0; s < state.stringCount; s++) {
+            const hitArea = document.createElement('div');
+            hitArea.className = 'note-hit-area';
+            hitArea.id = `note-s${s}-f${f}`;
+
+            // Interaction
+            hitArea.addEventListener('mousedown', () => handleFretClick(s, f));
+
+            intersections.appendChild(hitArea);
+        }
+        fretLine.appendChild(intersections);
+
+        // Render Fret Number Label at bottom
+        const label = document.createElement('div');
+        label.className = 'fret-number';
+        label.textContent = f;
+        fretLine.appendChild(label);
+    }
+
+    // 2. Render Strings (Horizontal lines overlay)
+    const stringsContainer = document.createElement('div');
+    stringsContainer.className = 'strings-container';
+
+    for (let s = 0; s < state.stringCount; s++) {
+        const strLine = document.createElement('div');
+        strLine.className = 'string-line';
+
+        // Thickness logic: visually, top string (idx 0) is thinnest, bottom is thickest
+        const invertedIdx = state.stringCount - 1 - s;
+        const thickness = 1 + (invertedIdx * 0.7);
+        strLine.style.height = `${thickness}px`;
+
+        stringsContainer.appendChild(strLine);
+    }
+    els.fretboard.appendChild(stringsContainer);
+}
+
+// Start app
+init();

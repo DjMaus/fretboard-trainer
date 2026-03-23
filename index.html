@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Master identifying notes on the fretboard for any tuning or extended range stringed instrument.">
+    <title>Fretboard Master | Guitar & Bass Trainer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="app-background"></div>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="glass-panel main-header">
+            <div class="logo">
+                <h1>Fretboard <span class="accent">Master</span></h1>
+            </div>
+            <nav class="mode-selector">
+                <button class="mode-btn active" data-mode="free">Free Play</button>
+                <button class="mode-btn" data-mode="find">Find Note</button>
+                <button class="mode-btn" data-mode="scale">Scale Practice</button>
+                <button class="mode-btn" data-mode="chord">Chord Mode</button>
+            </nav>
+        </header>
+
+        <!-- Main Body -->
+        <div class="main-content">
+            <!-- Settings Sidebar -->
+            <aside class="glass-panel settings-panel">
+                <h2>Instrument Setup</h2>
+
+                <div class="setting-group">
+                    <label for="instrument-select">Instrument</label>
+                    <div class="custom-select">
+                        <select id="instrument-select">
+                            <option value="guitar">Guitar</option>
+                            <option value="bass">Bass</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <label for="string-count">Strings</label>
+                    <div class="custom-select">
+                        <select id="string-count">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <label for="tuning-preset">Tuning Preset</label>
+                    <div class="custom-select">
+                        <select id="tuning-preset">
+                            <!-- Populated dynamically -->
+                            <option value="standard">Standard E</option>
+                            <option value="drop_d">Drop D</option>
+                            <option value="half_step_down">Half Step Down</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="setting-group" id="hint-mode-group">
+                    <label for="hint-mode">Scale/Chord Hints</label>
+                    <div class="custom-select">
+                        <select id="hint-mode">
+                            <option value="none">None (Name Only)</option>
+                            <option value="notes">Notes</option>
+                            <option value="degrees">Degrees</option>
+                            <option value="both">Both</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="setting-group tuning-editor">
+                    <h3>String Editor</h3>
+                    <div id="string-tunings" class="string-tunings-list">
+                        <!-- Populated randomly by JS -->
+                    </div>
+                </div>
+
+                <button id="reset-game-btn" class="action-btn glow-btn">Reset Game</button>
+            </aside>
+
+            <!-- Game Space -->
+            <main class="game-area">
+                <!-- Status/HUD -->
+                <div class="glass-panel game-hud">
+                    <div class="status-indicator">
+                        <span class="status-dot"></span>
+                        <span id="game-status-text">Ready to Play</span>
+                    </div>
+                    <div class="hud-center-group">
+                        <div class="display-box">
+                            <span class="target-label">Target:</span>
+                            <span id="target-note" class="target-value">--</span>
+                            <div id="target-hint" class="target-hint"></div>
+                        </div>
+                        <div class="display-box">
+                            <span class="target-label">Played:</span>
+                            <span id="played-note" class="target-value">--</span>
+                        </div>
+                    </div>
+                    <div class="score-display">
+                        <div class="score-stats">
+                            <span class="stat-item"><span id="score-right" class="accent-correct">0</span> Right</span>
+                            <span class="stat-item"><span id="score-wrong" class="accent-wrong">0</span> Wrong</span>
+                            <span class="stat-item"><span id="score-percent" class="score-value">--</span>%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sequence-container hidden" id="sequence-container">
+                    <div id="sequence-display" class="sequence-display"></div>
+                </div>
+
+                <!-- Feedback Banner -->
+                <div id="feedback-toast" class="feedback-banner">
+                    <span class="toast-icon"></span>
+                    <span class="toast-message"></span>
+                </div>
+
+                <!-- Fretboard View -->
+                <div class="glass-panel fretboard-wrapper">
+                    <div class="fretboard-scrollbars">
+                        <div id="fretboard" class="fretboard">
+                            <!-- Dynamic fretboard generated via JS -->
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Feedback Overlay -->
+    <div id="feedback-toast" class="toast hidden">
+        <span class="toast-icon"></span>
+        <span class="toast-message"></span>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>

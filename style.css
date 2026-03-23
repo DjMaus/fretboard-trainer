@@ -1,0 +1,740 @@
+:root {
+    /* Color Palette */
+    --bg-dark: #0f172a;
+    --bg-gradient-start: #1e1b4b;
+    --bg-gradient-end: #0f172a;
+
+    --surface-glass: rgba(30, 41, 59, 0.4);
+    --surface-border: rgba(255, 255, 255, 0.08);
+    --surface-hover: rgba(51, 65, 85, 0.6);
+
+    --accent-primary: #38bdf8;
+    --accent-glow: rgba(56, 189, 248, 0.4);
+    --accent-correct: #4ade80;
+    --accent-wrong: #fb7185;
+
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+
+    /* Fretboard specifically */
+    --wood-dark: #2a1b18;
+    --wood-light: #4a342e;
+    --fret-metal: #cbd5e1;
+    --dot-inlay: #e2e8f0;
+    --string-color: rgba(255, 255, 255, 0.85);
+
+    /* Spacing & Sizes */
+    --radius-lg: 16px;
+    --radius-md: 10px;
+    --radius-sm: 6px;
+    --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Outfit', sans-serif;
+    color: var(--text-primary);
+    background-color: var(--bg-dark);
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+.app-background {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: radial-gradient(circle at 50% 0%, var(--bg-gradient-start), var(--bg-gradient-end));
+    z-index: -1;
+}
+
+.app-background::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 32px 32px;
+}
+
+.app-container {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    height: 100vh;
+}
+
+/* Glassmorphism Utilities */
+.glass-panel {
+    background: var(--surface-glass);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+}
+
+/* Header */
+.main-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.25rem 2rem;
+}
+
+h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.accent {
+    color: var(--accent-primary);
+    text-shadow: 0 0 15px var(--accent-glow);
+}
+
+/* Mode Selector */
+.mode-selector {
+    display: flex;
+    gap: 0.5rem;
+    background: rgba(0, 0, 0, 0.2);
+    padding: 0.5rem;
+    border-radius: var(--radius-lg);
+}
+
+.mode-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    padding: 0.5rem 1.25rem;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.95rem;
+    font-family: inherit;
+    transition: var(--transition);
+}
+
+.mode-btn:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.mode-btn.active {
+    background: var(--accent-primary);
+    color: var(--bg-dark);
+    box-shadow: 0 4px 15px var(--accent-glow);
+}
+
+/* Main Layout */
+.main-content {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 2rem;
+    height: calc(100vh - 120px);
+}
+
+/* Settings Sidebar */
+.settings-panel {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    overflow-y: auto;
+}
+
+.settings-panel h2 {
+    font-size: 1.25rem;
+    border-bottom: 1px solid var(--surface-border);
+    padding-bottom: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+
+.setting-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.setting-group label {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+/* Custom Select & Inputs */
+.custom-select select {
+    appearance: none;
+    width: 100%;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--surface-border);
+    color: var(--text-primary);
+    padding: 0.8rem 1rem;
+    border-radius: var(--radius-md);
+    font-size: 1rem;
+    font-family: inherit;
+    cursor: pointer;
+    outline: none;
+    transition: var(--transition);
+}
+
+.custom-select select:hover {
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.custom-select {
+    position: relative;
+}
+
+.custom-select::after {
+    content: "▼";
+    position: absolute;
+    right: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    pointer-events: none;
+}
+
+/* Range Slider */
+.styled-slider {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    background: transparent;
+}
+
+.styled-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    height: 20px;
+    width: 20px;
+    border-radius: 50%;
+    background: var(--accent-primary);
+    cursor: pointer;
+    margin-top: -8px;
+    box-shadow: 0 0 10px var(--accent-glow);
+}
+
+.styled-slider::-webkit-slider-runnable-track {
+    width: 100%;
+    height: 4px;
+    cursor: pointer;
+    background: rgba(0, 0, 0, 0.5);
+    border-radius: 2px;
+}
+
+/* String Tuning Editor */
+.tuning-editor h3 {
+    font-size: 1rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.5rem;
+}
+
+.string-tunings-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    background: rgba(0, 0, 0, 0.2);
+    padding: 0.75rem;
+    border-radius: var(--radius-md);
+}
+
+.string-tune-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.3rem 0;
+}
+
+.string-idx {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    width: 2ch;
+}
+
+.string-note-select {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--surface-border);
+    color: var(--text-primary);
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-family: monospace;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.tune-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.tune-btn {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid var(--surface-border);
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 0;
+    transition: var(--transition);
+}
+.tune-btn:hover {
+    background: var(--surface-hover);
+}
+.string-note-display {
+    width: 32px;
+    text-align: center;
+    font-weight: 600;
+    font-family: monospace;
+    font-size: 0.95rem;
+    color: var(--text-primary);
+}
+
+/* Base Buttons */
+.action-btn {
+    margin-top: auto;
+    width: 100%;
+    padding: 1rem;
+    border-radius: var(--radius-md);
+    border: none;
+    background: var(--surface-hover);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.glow-btn {
+    background: var(--accent-primary);
+    color: var(--bg-dark);
+    box-shadow: 0 4px 20px var(--accent-glow);
+}
+
+.glow-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px var(--accent-glow);
+}
+
+/* Game Area Layout */
+.game-area {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+/* HUD */
+.game-hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 2rem;
+}
+
+.status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 600;
+}
+
+.status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent-primary);
+    box-shadow: 0 0 10px var(--accent-glow);
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% {
+        transform: scale(1);
+        opacity: 1;
+    }
+
+    50% {
+        transform: scale(1.3);
+        opacity: 0.7;
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+.hud-center-group {
+    display: flex;
+    gap: 3rem;
+    align-items: flex-start;
+    justify-content: center;
+}
+.display-box {
+    text-align: center;
+    position: relative;
+    min-width: 120px;
+}
+.target-label {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    display: block;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.target-value {
+    font-size: 2.25rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-shadow: 0 0 10px rgba(255,255,255,0.2);
+}
+.target-hint {
+    font-size: 0.9rem;
+    color: var(--accent-primary);
+    margin-top: 0.3rem;
+    font-weight: 600;
+}
+
+/* Sequence UI */
+.sequence-container {
+    padding: 0.5rem 1rem;
+    text-align: center;
+    background: var(--surface-glass);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-md);
+    margin: 0.5rem 0;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(16px);
+}
+.sequence-container.hidden {
+    display: none !important;
+}
+.sequence-display {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.5;
+    word-wrap: break-word;
+}
+.seq-correct {
+    color: var(--accent-correct);
+    text-shadow: 0 0 10px rgba(74, 222, 128, 0.4);
+}
+
+.score-display {
+    text-align: right;
+}
+
+.score-label {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    display: block;
+    text-transform: uppercase;
+}
+.score-stats {
+    display: flex;
+    gap: 0.5rem;
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+}
+.stat-item {
+    background: rgba(0,0,0,0.2);
+    padding: 0.4rem 0.6rem;
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+.accent-correct { color: var(--accent-correct); font-weight: 700; font-size: 1.1rem; }
+.accent-wrong { color: var(--accent-wrong); font-weight: 700; font-size: 1.1rem; }
+.score-value {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--accent-primary);
+}
+
+/* Fretboard Container */
+.fretboard-wrapper {
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+    padding: 2rem;
+    overflow: hidden;
+}
+
+.fretboard-scrollbars {
+    width: 100%;
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 20px;
+    /* Space for scrollbar */
+    display: flex;
+    align-items: center;
+}
+
+/* Custom Scrollbar for the neck */
+.fretboard-scrollbars::-webkit-scrollbar {
+    height: 8px;
+}
+
+.fretboard-scrollbars::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 4px;
+}
+
+.fretboard-scrollbars::-webkit-scrollbar-thumb {
+    background: var(--surface-hover);
+    border-radius: 4px;
+}
+
+.seq-wrong {
+    color: var(--accent-wrong);
+    text-shadow: 0 0 10px rgba(251, 113, 133, 0.4);
+    text-decoration: line-through;
+}
+.seq-dash {
+    color: var(--text-secondary);
+    margin: 0 0.4rem;
+}
+
+/* Fretboard Graphic */
+.fretboard {
+    position: relative;
+    height: 260px;
+    /* Will be dynamic via inline style or CSS logic */
+    min-width: 1200px;
+    background: linear-gradient(90deg, var(--wood-dark), var(--wood-light) 40%, var(--wood-dark));
+    border-radius: 8px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 2px 10px rgba(0, 0, 0, 0.8);
+    display: flex;
+}
+
+/* Feedback Banner Overlay above Neck */
+.feedback-banner {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+    padding: 0.25rem;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    min-height: 35px; /* Prevent layout shift */
+    pointer-events: none;
+}
+.feedback-banner.show {
+    opacity: 1;
+}
+.feedback-banner.success { color: var(--accent-correct); text-shadow: 0 0 10px rgba(74, 222, 128, 0.4); }
+.feedback-banner.error { color: var(--accent-wrong); text-shadow: 0 0 10px rgba(251, 113, 133, 0.4); }
+
+/* Responsive Adjustments */
+@media (max-width: 1200px) {
+    .main-content {
+        grid-template-columns: 280px 1fr;
+    }
+
+    .fretboard {
+        min-width: 1000px;
+    }
+}
+
+@media (max-width: 900px) {
+    .main-content {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+        height: auto;
+    }
+
+    .settings-panel {
+        max-height: 300px;
+    }
+}/* Fretboard Internals appended to style.css */
+
+.fretboard {
+    position: relative;
+    height: 260px;
+    min-width: 1200px;
+    background: linear-gradient(90deg, var(--wood-dark), var(--wood-light) 40%, var(--wood-dark));
+    border-radius: 8px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 2px 10px rgba(0, 0, 0, 0.8);
+    display: flex;
+    padding-left: 5px;
+    /* Space before nut */
+}
+
+/* Nut */
+.nut-line {
+    border-right: 6px solid #e2e8f0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: stretch;
+}
+
+/* Fret columns */
+.fret-line {
+    border-right: 3px solid var(--fret-metal);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: stretch;
+    box-shadow: 1px 0 2px rgba(0, 0, 0, 0.6);
+}
+
+/* Inlay dots */
+.fret-dot {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.single-dot {
+    width: 14px;
+    height: 14px;
+    background: var(--dot-inlay);
+    border-radius: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.4);
+}
+
+.double-dot {
+    height: 100%;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    padding: 30% 0;
+}
+
+.double-dot .dot {
+    width: 14px;
+    height: 14px;
+    background: var(--dot-inlay);
+    border-radius: 50%;
+    box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.4);
+}
+
+/* Fret Numbers */
+.fret-number {
+    position: absolute;
+    bottom: -25px;
+    width: 100%;
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+/* Strings Overlay */
+.strings-container {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    pointer-events: none;
+    /* Let hits pass through to intersections */
+    z-index: 2;
+    padding: 10px 0;
+    /* Align with hit areas roughly */
+}
+
+.string-line {
+    width: 100%;
+    background: var(--string-color);
+    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.8), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+}
+
+/* Hit Areas (The invisible boxes under strings) */
+.fret-intersections {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    z-index: 3;
+}
+
+.note-hit-area {
+    flex-grow: 1;
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.note-hit-area:hover::after {
+    content: '';
+    position: absolute;
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+}
+
+.note-hit-area.playing::after {
+    content: '';
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--accent-primary);
+    box-shadow: 0 0 20px var(--accent-glow);
+    animation: noteGlow 0.4s ease-out forwards;
+}
+
+.note-label {
+    position: absolute;
+    background: var(--surface-glass);
+    color: #fff;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    pointer-events: none;
+    z-index: 10;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+    transform: translateY(-20px);
+}
+
+@keyframes noteGlow {
+    0% {
+        transform: scale(0.5);
+        opacity: 1;
+    }
+
+    100% {
+        transform: scale(1.5);
+        opacity: 0;
+    }
+}
+.found-note::before { content: ''; position: absolute; width: 25px; height: 25px; border-radius: 50%; background: var(--accent-correct); opacity: 0.8; z-index: 5; box-shadow: 0 0 10px var(--accent-correct); }
