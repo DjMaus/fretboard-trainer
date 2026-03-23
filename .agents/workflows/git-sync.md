@@ -6,4 +6,5 @@ description: Automatically stage, commit, and push changes to GitHub
 // turbo-all
 3. Run `git add .`
 4. Run `git commit -m "<commit message>"`
-5. Run `git push`
+5. Run `git pull --rebase` to fetch and smoothly integrate any remote changes.
+6. Run `git push`
