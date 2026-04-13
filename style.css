@@ -1,32 +1,33 @@
 :root {
     /* Color Palette */
-    --bg-dark: #0f172a;
-    --bg-gradient-start: #1e1b4b;
-    --bg-gradient-end: #0f172a;
+    --bg-dark: #09090b;
+    --bg-gradient-start: #18181b;
+    --bg-gradient-end: #000000;
 
-    --surface-glass: rgba(30, 41, 59, 0.4);
-    --surface-border: rgba(255, 255, 255, 0.08);
-    --surface-hover: rgba(51, 65, 85, 0.6);
+    --surface-glass: rgba(24, 24, 27, 0.7);
+    --surface-border: rgba(225, 29, 72, 0.2);
+    --surface-hover: rgba(39, 39, 42, 0.9);
 
-    --accent-primary: #38bdf8;
-    --accent-glow: rgba(56, 189, 248, 0.4);
-    --accent-correct: #4ade80;
-    --accent-wrong: #fb7185;
+    --accent-primary: #e11d48;
+    --accent-glow: rgba(225, 29, 72, 0.5);
+    --accent-correct: #10b981;
+    --accent-wrong: #9f1239;
 
-    --text-primary: #f8fafc;
-    --text-secondary: #94a3b8;
+    --text-primary: #f4f4f5;
+    --text-secondary: #a1a1aa;
 
     /* Fretboard specifically */
-    --wood-dark: #2a1b18;
-    --wood-light: #4a342e;
-    --fret-metal: #cbd5e1;
-    --dot-inlay: #e2e8f0;
-    --string-color: rgba(255, 255, 255, 0.85);
+    --wood-dark: #0a0a0a;
+    --wood-light: #1c1c1c;
+    --fret-metal: #d4d4d8;
+    --dot-inlay: #a7f3d0;
+    --dot-glow: rgba(167, 243, 208, 0.8);
+    --string-color: #cbd5e1;
 
     /* Spacing & Sizes */
-    --radius-lg: 16px;
-    --radius-md: 10px;
-    --radius-sm: 6px;
+    --radius-lg: 4px;
+    --radius-md: 2px;
+    --radius-sm: 0px;
     --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -58,8 +59,9 @@ body {
     content: '';
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-    background-size: 32px 32px;
+    background-image: linear-gradient(45deg, rgba(255, 255, 255, 0.02) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.02) 75%, rgba(255, 255, 255, 0.02)), linear-gradient(45deg, rgba(255, 255, 255, 0.02) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.02) 75%, rgba(255, 255, 255, 0.02));
+    background-size: 10px 10px;
+    background-position: 0 0, 5px 5px;
 }
 
 .app-container {
@@ -91,9 +93,11 @@ body {
 }
 
 h1 {
-    font-size: 1.75rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-size: 1.85rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    transform: skewX(-5deg);
 }
 
 .accent {
@@ -577,8 +581,8 @@ h1 {
     /* Will be dynamic via inline style or CSS logic */
     min-width: 1200px;
     background: linear-gradient(90deg, var(--wood-dark), var(--wood-light) 40%, var(--wood-dark));
-    border-radius: 8px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 2px 10px rgba(0, 0, 0, 0.8);
+    border-radius: 2px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9), inset 0 2px 10px rgba(0, 0, 0, 0.9);
     display: flex;
 }
 
@@ -630,8 +634,8 @@ h1 {
     height: 260px;
     min-width: 1200px;
     background: linear-gradient(90deg, var(--wood-dark), var(--wood-light) 40%, var(--wood-dark));
-    border-radius: 8px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 2px 10px rgba(0, 0, 0, 0.8);
+    border-radius: 2px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9), inset 0 2px 10px rgba(0, 0, 0, 0.9);
     display: flex;
     padding-left: 5px;
     /* Space before nut */
@@ -639,7 +643,7 @@ h1 {
 
 /* Nut */
 .nut-line {
-    border-right: 6px solid #e2e8f0;
+    border-right: 8px solid #3f3f46;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -648,12 +652,12 @@ h1 {
 
 /* Fret columns */
 .fret-line {
-    border-right: 3px solid var(--fret-metal);
+    border-right: 4px solid var(--fret-metal);
     position: relative;
     display: flex;
     flex-direction: column;
     justify-content: stretch;
-    box-shadow: 1px 0 2px rgba(0, 0, 0, 0.6);
+    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.8), inset -1px 0 2px rgba(255, 255, 255, 0.5);
 }
 
 /* Inlay dots */
@@ -666,13 +670,13 @@ h1 {
 }
 
 .single-dot {
-    width: 14px;
-    height: 14px;
+    width: 12px;
+    height: 12px;
     background: var(--dot-inlay);
     border-radius: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
-    box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 0 8px var(--dot-glow), inset 0 -1px 3px rgba(0, 0, 0, 0.6);
 }
 
 .double-dot {
@@ -685,11 +689,11 @@ h1 {
 }
 
 .double-dot .dot {
-    width: 14px;
-    height: 14px;
+    width: 12px;
+    height: 12px;
     background: var(--dot-inlay);
     border-radius: 50%;
-    box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 0 8px var(--dot-glow), inset 0 -1px 3px rgba(0, 0, 0, 0.6);
 }
 
 /* Fret Numbers */
@@ -720,7 +724,7 @@ h1 {
 .string-line {
     width: 100%;
     background: var(--string-color);
-    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.8), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+    box-shadow: 0 3px 5px rgba(0, 0, 0, 0.9), inset 0 1px 2px rgba(255, 255, 255, 0.5);
 }
 
 /* Hit Areas (The invisible boxes under strings) */
@@ -862,15 +866,17 @@ h1 {
 /* ── Fretboard Position Box ────────────────────────────── */
 .fret-line.in-position,
 .nut-line.in-position {
-    background: rgba(56, 189, 248, 0.07);
+    background: rgba(225, 29, 72, 0.25); /* Stronger crimson tint */
 }
 
 .fret-line.in-position.position-start {
-    border-left: 2px solid rgba(56, 189, 248, 0.5);
+    border-left: 3px solid var(--accent-primary);
+    box-shadow: inset 10px 0 20px rgba(225, 29, 72, 0.6) !important;
 }
 
 .fret-line.in-position.position-end {
-    border-right: 3px solid rgba(56, 189, 248, 0.5) !important;
+    border-right: 4px solid var(--accent-primary) !important;
+    box-shadow: inset -10px 0 20px rgba(225, 29, 72, 0.6) !important;
 }
 
 /* ── Position Hint Dots (scale/chord notes in the box not yet played) */
@@ -880,7 +886,8 @@ h1 {
     width: 22px;
     height: 22px;
     border-radius: 50%;
-    background: rgba(56, 189, 248, 0.2);
-    border: 2px solid rgba(56, 189, 248, 0.55);
+    background: rgba(225, 29, 72, 0.3);
+    border: 2px solid var(--accent-primary);
+    box-shadow: 0 0 15px var(--accent-glow);
     z-index: 5;
 }
