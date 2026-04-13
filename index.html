@@ -78,6 +78,26 @@
                     </div>
                 </div>
 
+                <div class="setting-group" id="position-lock-group">
+                    <div class="position-lock-header">
+                        <label>Position Lock</label>
+                        <button id="position-lock-toggle" class="pos-toggle-btn">Off</button>
+                    </div>
+                    <div id="position-controls" class="hidden">
+                        <div class="position-range-controls">
+                            <button class="tune-btn" id="pos-shift-left">◀</button>
+                            <span class="pos-range-label">Frets&nbsp;<span id="pos-min-display">0</span>–<span id="pos-max-display">4</span></span>
+                            <button class="tune-btn" id="pos-shift-right">▶</button>
+                        </div>
+                        <div class="position-width-controls">
+                            <span class="pos-sub-label">Box width</span>
+                            <button class="tune-btn" id="pos-narrow">−</button>
+                            <span id="pos-width-display">5</span>
+                            <button class="tune-btn" id="pos-widen">+</button>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="setting-group tuning-editor">
                     <h3>String Editor</h3>
                     <div id="string-tunings" class="string-tunings-list">

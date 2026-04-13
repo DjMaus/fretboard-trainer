@@ -83,7 +83,10 @@ const state = {
     currentTargetObject: null,
     sequenceTarget: [],
     sequencePlayed: [],
-    identifyTargetName: null
+    identifyTargetName: null,
+    positionLock: false,
+    positionMin: 0,
+    positionMax: 4
 };
 
 // -- DOM Elements
@@ -106,7 +109,12 @@ const els = {
     sequenceDisplay: document.getElementById('sequence-display'),
     resetGameBtn: document.getElementById('reset-game-btn'),
     identifyContainer: document.getElementById('identify-container'),
-    identifyOptions: document.getElementById('identify-options')
+    identifyOptions: document.getElementById('identify-options'),
+    positionLockToggle: document.getElementById('position-lock-toggle'),
+    positionControls: document.getElementById('position-controls'),
+    posMinDisplay: document.getElementById('pos-min-display'),
+    posMaxDisplay: document.getElementById('pos-max-display'),
+    posWidthDisplay: document.getElementById('pos-width-display')
 };
 
 const SCALES = {
@@ -151,6 +159,131 @@ const CHORDS = {
     'C Augmented': { notes: ['C', 'E', 'G#'], degrees: ['I', 'III', '#V'] }
 };
 
+// -- POSITION LOCK FUNCTIONS --
+
+function getNotesInPosition(noteNames, minFret, maxFret) {
+    const positions = [];
+    for (let s = 0; s < state.stringCount; s++) {
+        for (let f = minFret; f <= maxFret; f++) {
+            const nc = getNoteAtFret(state.tuningNotes[s], f).replace(/\d+$/, '');
+            if (noteNames.includes(nc)) {
+                positions.push({ s, f });
+            }
+        }
+    }
+    return positions;
+}
+
+function applyPositionHints(noteNames) {
+    if (!state.positionLock) return;
+    const positions = getNotesInPosition(noteNames, state.positionMin, state.positionMax);
+    if (positions.length === 0) {
+        showToast("No notes found in this position. Shift the box.", false);
+        return;
+    }
+    positions.forEach(pos => {
+        const hit = document.getElementById(`note-s${pos.s}-f${pos.f}`);
+        if (hit && !hit.classList.contains('found-note')) {
+            hit.classList.add('position-hint');
+        }
+    });
+}
+
+function updatePositionBoxClasses() {
+    // Remove old classes
+    document.querySelectorAll('.fret-line.in-position, .nut-line.in-position').forEach(el => {
+        el.classList.remove('in-position', 'position-start', 'position-end');
+    });
+    if (!state.positionLock) return;
+    for (let f = state.positionMin; f <= state.positionMax; f++) {
+        const col = document.getElementById(`fret-col-${f}`);
+        if (!col) continue;
+        col.classList.add('in-position');
+        if (f === state.positionMin) col.classList.add('position-start');
+        if (f === state.positionMax) col.classList.add('position-end');
+    }
+}
+
+function refreshPositionHighlights() {
+    document.querySelectorAll('.note-hit-area.position-hint').forEach(n => n.classList.remove('position-hint'));
+    if (!state.positionLock || !state.currentTargetObject) return;
+    const notes = state.currentTargetObject.data.notes;
+    if (state.mode === 'scale' || state.mode === 'chord') {
+        applyPositionHints(notes);
+    } else if (state.mode === 'identify-chord' || state.mode === 'identify-scale') {
+        document.querySelectorAll('.note-hit-area.found-note').forEach(n => n.classList.remove('found-note'));
+        const positions = getNotesInPosition(notes, state.positionMin, state.positionMax);
+        state.identifyPath = positions;
+        positions.forEach(pos => {
+            const hit = document.getElementById(`note-s${pos.s}-f${pos.f}`);
+            if (hit) hit.classList.add('found-note');
+        });
+    }
+}
+
+function togglePositionLock() {
+    state.positionLock = !state.positionLock;
+    updatePositionLockUI();
+    updatePositionBoxClasses();
+    if (state.positionLock) {
+        refreshPositionHighlights();
+    } else {
+        // Clear position hints; re-generate identify path on full board
+        document.querySelectorAll('.note-hit-area.position-hint').forEach(n => n.classList.remove('position-hint'));
+        if ((state.mode === 'identify-chord' || state.mode === 'identify-scale') && state.currentTargetObject) {
+            document.querySelectorAll('.note-hit-area.found-note').forEach(n => n.classList.remove('found-note'));
+            const isChord = state.mode === 'identify-chord';
+            const notes = state.currentTargetObject.data.notes;
+            const sequence = isChord ? [...notes] : [...notes, notes[0]];
+            const path = generateIdentifyPath(sequence);
+            state.identifyPath = path;
+            path.forEach(pos => {
+                const hit = document.getElementById(`note-s${pos.s}-f${pos.f}`);
+                if (hit) hit.classList.add('found-note');
+            });
+        }
+    }
+}
+
+function shiftPositionBox(delta) {
+    const boxWidth = state.positionMax - state.positionMin;
+    const newMin = state.positionMin + delta;
+    const newMax = newMin + boxWidth;
+    if (newMin < 0 || newMax > state.fretCount) return;
+    state.positionMin = newMin;
+    state.positionMax = newMax;
+    updatePositionLockUI();
+    updatePositionBoxClasses();
+    refreshPositionHighlights();
+}
+
+function resizePositionBox(delta) {
+    const newMax = state.positionMax + delta;
+    const boxWidth = newMax - state.positionMin;
+    if (boxWidth < 3 || newMax > state.fretCount) return;
+    state.positionMax = newMax;
+    updatePositionLockUI();
+    updatePositionBoxClasses();
+    refreshPositionHighlights();
+}
+
+function updatePositionLockUI() {
+    const btn = els.positionLockToggle;
+    const controls = els.positionControls;
+    if (state.positionLock) {
+        btn.textContent = 'On';
+        btn.classList.add('active');
+        controls.classList.remove('hidden');
+    } else {
+        btn.textContent = 'Off';
+        btn.classList.remove('active');
+        controls.classList.add('hidden');
+    }
+    els.posMinDisplay.textContent = state.positionMin;
+    els.posMaxDisplay.textContent = state.positionMax;
+    els.posWidthDisplay.textContent = state.positionMax - state.positionMin + 1;
+}
+
 // -- Initialize Application
 function init() {
     setupEventListeners();
@@ -192,6 +325,12 @@ function setupEventListeners() {
             setGameMode(e.target.dataset.mode);
         });
     });
+
+    document.getElementById('position-lock-toggle').addEventListener('click', togglePositionLock);
+    document.getElementById('pos-shift-left').addEventListener('click', () => shiftPositionBox(-1));
+    document.getElementById('pos-shift-right').addEventListener('click', () => shiftPositionBox(1));
+    document.getElementById('pos-narrow').addEventListener('click', () => resizePositionBox(-1));
+    document.getElementById('pos-widen').addEventListener('click', () => resizePositionBox(1));
 }
 
 function setGameMode(mode) {
@@ -201,7 +340,9 @@ function setGameMode(mode) {
     updateScoreHUD();
 
     els.toast.className = 'feedback-banner';
-    document.querySelectorAll('.note-hit-area').forEach(n => n.classList.remove('found-note'));
+    document.querySelectorAll('.note-hit-area').forEach(n => {
+        n.classList.remove('found-note', 'position-hint');
+    });
 
     if (els.identifyContainer) els.identifyContainer.classList.add('hidden');
 
@@ -238,7 +379,19 @@ function setGameMode(mode) {
 }
 
 function pickRandomTargetNote() {
-    const note = ALL_NOTES[Math.floor(Math.random() * ALL_NOTES.length)];
+    let note;
+    if (state.positionLock) {
+        const notesInBox = new Set();
+        for (let s = 0; s < state.stringCount; s++) {
+            for (let f = state.positionMin; f <= state.positionMax; f++) {
+                notesInBox.add(getNoteAtFret(state.tuningNotes[s], f).replace(/\d+$/, ''));
+            }
+        }
+        const available = [...notesInBox];
+        note = available[Math.floor(Math.random() * available.length)];
+    } else {
+        note = ALL_NOTES[Math.floor(Math.random() * ALL_NOTES.length)];
+    }
     state.targetNoteSet = [note];
     state.currentTargetObject = null;
     els.targetNote.textContent = note;
@@ -261,7 +414,8 @@ function pickRandomScale() {
     state.sequencePlayed = [];
     updateTargetHintDisplay();
     renderSequenceDisplay();
-    document.querySelectorAll('.note-hit-area').forEach(n => n.classList.remove('found-note'));
+    document.querySelectorAll('.note-hit-area').forEach(n => n.classList.remove('found-note', 'position-hint'));
+    if (state.positionLock) applyPositionHints(SCALES[scale].notes);
 }
 
 function pickRandomChord() {
@@ -275,7 +429,8 @@ function pickRandomChord() {
     state.sequencePlayed = [];
     updateTargetHintDisplay();
     renderSequenceDisplay();
-    document.querySelectorAll('.note-hit-area').forEach(n => n.classList.remove('found-note'));
+    document.querySelectorAll('.note-hit-area').forEach(n => n.classList.remove('found-note', 'position-hint'));
+    if (state.positionLock) applyPositionHints(CHORDS[chord].notes);
 }
 
 function generateIdentifyPath(targetSequence) {
@@ -348,27 +503,41 @@ function pickRandomIdentifyTarget(isChord) {
     state.identifyPath = [];
     updateTargetHintDisplay();
 
-    document.querySelectorAll('.note-hit-area').forEach(n => n.classList.remove('found-note'));
+    document.querySelectorAll('.note-hit-area').forEach(n => n.classList.remove('found-note', 'position-hint'));
 
-    const sequence = isChord ? [...targetNotes] : [...targetNotes, targetNotes[0]];
-    const path = generateIdentifyPath(sequence);
-
-    if (path.length > 0) {
-        state.identifyPath = path;
-        path.forEach(pos => {
-            const hit = document.getElementById(`note-s${pos.s}-f${pos.f}`);
-            if (hit) hit.classList.add('found-note');
-        });
+    if (state.positionLock) {
+        // Highlight only notes within the position box
+        const positions = getNotesInPosition(targetNotes, state.positionMin, state.positionMax);
+        state.identifyPath = positions;
+        if (positions.length > 0) {
+            positions.forEach(pos => {
+                const hit = document.getElementById(`note-s${pos.s}-f${pos.f}`);
+                if (hit) hit.classList.add('found-note');
+            });
+        } else {
+            showToast("No notes found in position. Shift the box.", false);
+        }
     } else {
-        // Fallback highlighting if path computation completely breaks
-        for (let s = 0; s < state.stringCount; s++) {
-            const openNote = state.tuningNotes[s];
-            for (let f = 0; f <= state.fretCount; f++) {
-                const playedNote = getNoteAtFret(openNote, f);
-                const noteClass = playedNote.replace(/\d+$/, '');
-                if (targetNotes.includes(noteClass)) {
-                    const hit = document.getElementById(`note-s${s}-f${f}`);
-                    if (hit) hit.classList.add('found-note');
+        const sequence = isChord ? [...targetNotes] : [...targetNotes, targetNotes[0]];
+        const path = generateIdentifyPath(sequence);
+
+        if (path.length > 0) {
+            state.identifyPath = path;
+            path.forEach(pos => {
+                const hit = document.getElementById(`note-s${pos.s}-f${pos.f}`);
+                if (hit) hit.classList.add('found-note');
+            });
+        } else {
+            // Fallback highlighting if path computation completely breaks
+            for (let s = 0; s < state.stringCount; s++) {
+                const openNote = state.tuningNotes[s];
+                for (let f = 0; f <= state.fretCount; f++) {
+                    const playedNote = getNoteAtFret(openNote, f);
+                    const noteClass = playedNote.replace(/\d+$/, '');
+                    if (targetNotes.includes(noteClass)) {
+                        const hit = document.getElementById(`note-s${s}-f${f}`);
+                        if (hit) hit.classList.add('found-note');
+                    }
                 }
             }
         }
@@ -669,7 +838,15 @@ function handleFretClick(stringIndex, fretIndex) {
     const noteClass = playedNote.replace(/\d+$/, ''); // Strip octave
 
     playNoteAudio(playedNote);
-    
+
+    // Position lock: block out-of-box clicks in active game modes
+    if (state.positionLock && state.mode !== 'free' && state.mode !== 'identify-chord' && state.mode !== 'identify-scale') {
+        if (fretIndex < state.positionMin || fretIndex > state.positionMax) {
+            showToast("Stay in position!", false);
+            return;
+        }
+    }
+
     // Obscure played note name in identify modes to prevent cheap cheating
     if (state.mode === 'identify-chord' || state.mode === 'identify-scale') {
         els.playedNoteDisplay.textContent = '???';
@@ -723,6 +900,7 @@ function handleFretClick(stringIndex, fretIndex) {
                 updateScoreHUD();
                 
                 if (!hitElement.classList.contains('found-note')) {
+                    hitElement.classList.remove('position-hint');
                     hitElement.classList.add('found-note');
                 }
 
@@ -766,12 +944,15 @@ function renderFretboard() {
     for (let f = 0; f <= totalFrets; f++) {
         const fretLine = document.createElement('div');
         fretLine.className = f === 0 ? 'nut-line' : 'fret-line';
-        // Non-linear fret spacing approximation (closer at higher frets)
-        const positionPerc = f === 0 ? 0 : 100 - (100 / Math.pow(2, f / 12));
-        // We stretch this percentage to fill the container nicely. 
-        // For visual clarity, we'll use a modified formula so fret 24 isn't microscopically thin.
-        const widthModifier = 1200; // minimum width
-        // simpler for DOM: just equal width or CSS grid, let's use flexbox with decreasing flex basis
+        fretLine.id = `fret-col-${f}`;
+
+        // Apply position box classes if position lock is active
+        if (state.positionLock && f >= state.positionMin && f <= state.positionMax) {
+            fretLine.classList.add('in-position');
+            if (f === state.positionMin) fretLine.classList.add('position-start');
+            if (f === state.positionMax) fretLine.classList.add('position-end');
+        }
+
         els.fretboard.appendChild(fretLine);
 
         // Fret width calculation

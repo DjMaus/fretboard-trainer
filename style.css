@@ -789,3 +789,98 @@ h1 {
     }
 }
 .found-note::before { content: ''; position: absolute; width: 25px; height: 25px; border-radius: 50%; background: var(--accent-correct); opacity: 0.8; z-index: 5; box-shadow: 0 0 10px var(--accent-correct); }
+
+/* ── Position Lock Controls ────────────────────────────── */
+.position-lock-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.pos-toggle-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--surface-border);
+    color: var(--text-secondary);
+    padding: 0.3rem 0.85rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 700;
+    font-family: inherit;
+    transition: var(--transition);
+    min-width: 44px;
+    text-align: center;
+}
+
+.pos-toggle-btn.active {
+    background: var(--accent-primary);
+    color: var(--bg-dark);
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 12px var(--accent-glow);
+}
+
+.position-range-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    background: rgba(0, 0, 0, 0.2);
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-sm);
+}
+
+.pos-range-label {
+    flex: 1;
+    text-align: center;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.position-width-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(0, 0, 0, 0.2);
+    padding: 0.35rem 0.75rem;
+    border-radius: var(--radius-sm);
+}
+
+.pos-sub-label {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    flex: 1;
+}
+
+#pos-width-display {
+    min-width: 2ch;
+    text-align: center;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* ── Fretboard Position Box ────────────────────────────── */
+.fret-line.in-position,
+.nut-line.in-position {
+    background: rgba(56, 189, 248, 0.07);
+}
+
+.fret-line.in-position.position-start {
+    border-left: 2px solid rgba(56, 189, 248, 0.5);
+}
+
+.fret-line.in-position.position-end {
+    border-right: 3px solid rgba(56, 189, 248, 0.5) !important;
+}
+
+/* ── Position Hint Dots (scale/chord notes in the box not yet played) */
+.note-hit-area.position-hint::before {
+    content: '';
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(56, 189, 248, 0.2);
+    border: 2px solid rgba(56, 189, 248, 0.55);
+    z-index: 5;
+}
